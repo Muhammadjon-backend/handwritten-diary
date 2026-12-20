@@ -1,84 +1,39 @@
-# Рукописный дневник
+<img align="right" width="88" src="icons/icon-192.png" alt="">
 
-[Открыть приложение](https://muhammadjon-backend.github.io/handwritten-diary/) · Для ответа нужен свой ключ Gemini API.
+# Handwritten Diary
 
-PWA-приложение: пишешь на экране Apple Pencil (или пальцем/стилусом на Android), страница
-уходит в Gemini как картинка, а дневник отвечает — с эффектом «ответ дописывается от руки».
-Backend отдельно поднимать не нужно: приложение обращается к Gemini API прямо из браузера,
-ключ хранится только в localStorage твоего устройства.
+Write a note with a pen, finger or mouse. The page responds to pen pressure. If you choose to send it, Gemini reads the handwriting and replies in the language of the note.
 
-## Файлы
+**[Open the notebook](https://muhammadjon-backend.github.io/handwritten-diary/)** · [По-русски](README.ru.md) · [Read the JavaScript](app.js)
 
+## Try the canvas
+
+Write a few words, then use the arrow to undo the last stroke or the eraser to clear the page. On a pressure-sensitive pen, try drawing the same line twice with different pressure. **Drawing works without an API key.**
+
+The controls are in Russian. **Отправить** means “Send”. If you press it with a nonempty page and no key, the app opens settings. To try a reply, enter your own [Gemini API key](https://aistudio.google.com/apikey), choose a model, select **Сохранить** (Save) and send the page again.
+
+## What gets saved
+
+| Item | What happens |
+| --- | --- |
+| Handwriting | Strokes stay in memory while the tab is open. Reloading clears the page. |
+| Sending a page | When you send a page, the browser sends a PNG of the canvas directly to Google. This step needs a connection. |
+| Key and model | The browser saves both in `localStorage`. To remove the saved key, clear its field in settings and save. |
+| Offline use | The [service worker](sw.js) caches the interface after the first successful load. You can reopen the canvas and draw offline. |
+
+## Run locally
+
+From the repository root, run the following command with Python 3.
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
-index.html              разметка
-style.css               вся стилистика (бумага, тулбар, шторка ответа, модалка настроек)
-app.js                  холст, Pointer Events, вызов Gemini, анимация ответа
-manifest.webmanifest    манифест PWA (иконка, имя, standalone-режим)
-sw.js                   service worker — кеширует оболочку приложения для офлайн-открытия
-icons/                  иконки 180/192/512 и maskable-версии
-make_icons.py           скрипт, которым иконки сгенерированы (Pillow)
-```
 
-## 1. Получи бесплатный ключ Gemini
+Open `http://127.0.0.1:8080/`. No build step or application server is required. For an installable version, serve the repository root over HTTPS. On iPad, open the hosted app in Safari and choose **Share → Add to Home Screen**.
 
-1. Открой https://aistudio.google.com/apikey (нужен обычный Google-аккаунт, карта не требуется).
-2. Нажми «Create API key».
-3. Скопируй ключ (начинается на `AIza…`) — он понадобится один раз, при первом запуске приложения.
+## Code guide
 
-Бесплатный лимит по состоянию на середину 2026 — около 10 запросов в минуту и порядка 250
-в день для Gemini 3.5 Flash, у Flash-Lite лимит выше. Для личного дневника этого с большим
-запасом хватит. Модель можно переключить в настройках приложения (шестерёнка сверху справа).
-
-## 2. Как разместить приложение
-
-Нужен любой статический хостинг — сборка не требуется, это обычные HTML/CSS/JS файлы.
-
-**Вариант А — GitHub Pages (бесплатно, доступ из любой сети):**
-1. Создай новый репозиторий на GitHub, залей туда все файлы из этой папки.
-2. В настройках репозитория → Pages → Source выбери ветку `main` и корневую папку `/`.
-3. Через минуту-две приложение появится по адресу `https://<твой-логин>.github.io/<репозиторий>/`.
-
-**Вариант Б — свой ноутбук в домашней Wi-Fi сети (бесплатно, без интернета наружу):**
-```bash
-cd handwritten-diary
-python3 -m http.server 8080
-```
-Дальше на iPad открой `http://<локальный-IP-ноутбука>:8080` в Safari (ноутбук и iPad должны
-быть в одной Wi-Fi сети). Если нужен доступ не из дома — подними бесплатный Tailscale на
-ноутбуке и iPad, тогда адрес будет работать из любой сети.
-
-Открывать `index.html` напрямую двойным щелчком (протокол `file://`) не получится:
-service worker и часть Pointer Events требуют, чтобы страница была отдана по `http://` или
-`https://` — поэтому нужен хотя бы простейший локальный сервер, как выше.
-
-## 3. Установи на iPad
-
-1. Открой ссылку на приложение в Safari.
-2. Кнопка «Поделиться» → «На экран Домой».
-3. Приложение появится как обычная иконка и будет открываться в полноэкранном режиме.
-
-При первом запуске нажми на шестерёнку в правом верхнем углу и вставь ключ Gemini — он
-сохранится в браузере на этом устройстве и не потребуется вводить заново.
-
-## Как это устроено
-
-- Холст ловит `Pointer Event`ы: `pointerType === 'pen'` для Apple Pencil даёт нажим
-  (`event.pressure`) — от него зависит толщина линии. Пальцем и мышью тоже можно писать.
-- По кнопке «Отправить» холст превращается в PNG (`canvas.toDataURL`) и уходит в
-  `gemini-3.5-flash` вместе с системным промптом «читай и отвечай как тёплый собеседник
-  дневника, на языке записи».
-- Ответ показывается не сразу целиком, а «дописывается» по буквам с рукописным шрифтом
-  Neucha (поддерживает кириллицу) и маленьким пером, которое движется вслед за текстом —
-  это чистый CSS/JS-эффект, а не настоящий синтез почерка модели.
-- Ключ API нигде не хардкожен в коде — значит репозиторий можно спокойно делать публичным,
-  ключ живёт только в localStorage конкретного браузера.
-
-## Известные ограничения и что можно улучшить дальше
-
-- Распознавание очень неаккуратного почерка — слабое место любой vision-модели, не только
-  этой; если строка не разобралась, дневник честно об этом скажет.
-- Сейчас «рукописный ответ» — это анимированный веб-шрифт, а не подлинные штрихи, нарисованные
-  моделью. Более точную имитацию (реальные контуры букв через `opentype.js` и
-  `stroke-dasharray`) можно добавить отдельным шагом, если понравится базовая версия.
-- Offline: сама страница и рисование работают без сети (спасибо service worker), а вот
-  отправка в Gemini — только при подключении к интернету.
+- [Pen input](app.js#L72-L149) maps pointer pressure to line width and stores each stroke separately for undo.
+- [Sending a page](app.js#L204-L251) turns the canvas into a PNG and sends it with a prompt to the selected model.
+- [Reply animation](app.js#L293-L349) reveals the text one character at a time. With reduced motion enabled, the full reply appears at once.
+- [Layout](index.html), [paper and toolbar styles](style.css) and the [web app manifest](manifest.webmanifest) define the interface and launch behavior.
