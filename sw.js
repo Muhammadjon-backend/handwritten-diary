@@ -1,8 +1,8 @@
-const CACHE_NAME = 'handwritten-diary-v2';
+const CACHE_NAME = 'handwritten-diary-v3';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css',
+  './style.css?v=2',
   './app.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -13,7 +13,10 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      // Refresh the shell even if the browser still has a fresh copy from the previous version.
+      .then((cache) => cache.addAll(APP_SHELL.map((path) =>
+        new Request(new URL(path, self.location.href), { cache: 'reload' })
+      )))
       .then(() => self.skipWaiting())
   );
 });
