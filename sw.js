@@ -1,4 +1,4 @@
-const CACHE_NAME = 'handwritten-diary-v1';
+const CACHE_NAME = 'handwritten-diary-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -21,7 +21,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((names) =>
-      Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)))
+      Promise.all(names.filter((n) => n.startsWith('handwritten-diary-v') && n !== CACHE_NAME).map((n) => caches.delete(n)))
     ).then(() => self.clients.claim())
   );
 });

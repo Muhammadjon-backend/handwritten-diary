@@ -127,6 +127,7 @@ button.tool{
 }
 
 button.tool.primary{
+  grid-auto-flow:column;
   width:auto;
   padding:0 20px 0 16px;
   gap:8px;
@@ -150,10 +151,11 @@ button.tool.primary span{
 }
 
 /* ---------- Loading indicator ---------- */
+#loading-indicator[hidden]{ display:none; }
 #loading-indicator{
   position:absolute;
   left:50%;
-  bottom:calc(84px + env(safe-area-inset-bottom));
+  bottom:calc(96px + env(safe-area-inset-bottom));
   transform:translateX(-50%);
   z-index:5;
   display:flex;
